@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>摩尔定律 vs 华为韬τ定律虚拟仿真实验</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* ===== 基础样式 ===== */
+body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0d0f16;
+    color: #fff;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ===== 页面通用 ===== */
+.page {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+/* ===== 首页 ===== */
+#home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: linear-gradient(circle at top, #1a1f2b, #0d0f16);
+}
+.platform-name { font-size: 36px; color: #6fd4ff; margin-bottom: 10px; }
+.platform-sub { font-size: 16px; color: #888; margin-bottom: 50px; }
+.exp-card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 15px; padding: 30px; cursor: pointer;
+    transition: all 0.3s; width: 350px;
+}
+.exp-card:hover { border-color: #6fd4ff; transform: translateY(-5px); }
+.exp-card h3 { font-size: 22px; margin-bottom: 8px; color: #ffa726; }
+
+/* ===== 顶部栏 ===== */
+.top-bar {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 60px;
+    display: flex; align-items: center;
+    padding: 0 15px; box-sizing: border-box;
+    background: rgba(0,0,0,0.4);
+}
+.back-btn {
+    background: rgba(255,255,255,0.1); border: none;
+    color: #fff; padding: 8px 14px; border-radius: 8px;
+    cursor: pointer; font-size: 14px; flex-shrink: 0;
+}
+.status-text {
+    margin-left: 15px; font-size: 13px;
+    color: #ffa726; line-height: 1.4;
+}
+
+/* ===== 介绍页 ===== */
+#intro-page { background: #0d0f16; }
+.intro-header { text-align: center; padding-top: 60px; margin-bottom: 20px; }
+.intro-header h2 { font-size: 28px; color: #6fd4ff; }
+.intro-body {
+    flex: 1; background: rgba(0,0,0,0.3);
+    border-radius: 15px; padding: 25px;
+    margin: 0 20px 20px; overflow-y: auto;
+}
+.intro-section { margin-bottom: 20px; }
+.intro-section h4 { color: #6fd4ff; margin-bottom: 8px; font-size: 16px; }
+.intro-section p { font-size: 14px; color: #ccc; line-height: 1.8; }
+.question { margin-bottom: 15px; }
+.question p { font-size: 14px; margin-bottom: 5px; }
+.question label { display: block; margin-top: 5px; cursor: pointer; color: #ddd; }
+.feedback { margin-top: 5px; font-weight: bold; font-size: 13px; }
+.correct { color: #4ade80; }
+.wrong { color: #ff4444; }
+
+.start-btn {
+    margin-top: 20px; padding: 18px 30px;
+    font-size: 18px; font-weight: bold; border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #3a8bfd, #6fd4ff);
+    color: #000; cursor: pointer; width: 100%;
+}
+
+/* ===== 仿真页 ===== */
+#sim-page { background: #0d0f16; }
+.main-area {
+    flex: 1; display: flex;
+    flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 10px;
+    gap: 6px; 
+}
+.chart-box {
+    width: 98%; max-width: 900px; height: 460px; /* ✅ 进一步增加图表高度 */
+    background: #1a1f2b;
+    border: 2px solid #444;
+    border-radius: 10px;
+    position: relative;
+    overflow: hidden;
+}
+.chart-grid {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-image:
+        linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px);
+    background-size: 10% 20%;
+}
+.chart-trace {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+#traceMoore { stroke: #4ade80; stroke-width: 4; fill: none; }
+#traceTao { stroke: #ffa726; stroke-width: 4; fill: none; stroke-dasharray: 10,5; }
+
+.chart-legend {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 20px;
+    background: rgba(0,0,0,0.6);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; }
+.legend-color-green { width: 20px; height: 3px; background: #4ade80; }
+.legend-color-orange { width: 20px; height: 3px; background: #ffa726; }
+
+/* ✅ 数据卡片：手机端极致缩小 */
+.data-cards {
+    display: flex;
+    gap: 6px; /* ✅ 间距进一步缩小 */
+    width: 98%; max-width: 600px; /* ✅ 卡片总宽度减小 */
+    justify-content: center;
+}
+.data-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 4px 6px; /* ✅ padding 极致压缩 */
+    text-align: center;
+    flex: 1;
+    min-width: 0; /* ✅ 允许卡片在窄屏下收缩 */
+}
+.data-card h4 {
+    margin: 0 0 1px 0;
+    color: #888;
+    font-size: 8px; /* ✅ 标签字号减小 */
+    font-weight: normal;
+}
+.data-card .value {
+    font-family: "Times New Roman", monospace;
+    font-size: 14px; /* ✅ 数值字号减小 */
+    font-weight: bold;
+    color: #ffa726;
+    line-height: 1.2;
+}
+.data-card .moore-value { color: #4ade80; }
+
+/* 时间轴控制 */
+.timeline-box {
+    width: 98%; max-width: 600px;
+    padding: 6px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+}
+.timeline-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: #888;
+    margin-bottom: 2px;
+}
+#timelineSlider {
+    width: 100%;
+    cursor: pointer;
+}
+
+/* ✅ 底部面板：2×2网格 + 居中 */
+.bottom-panel {
+    width: 98%; max-width: 600px; /* ✅ 与上方卡片同宽，保持居中 */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+    gap: 6px;
+    padding: 4px;
+    margin: 0 auto; /* ✅ 关键：水平居中 */
+    background: rgba(0,0,0,0.3); 
+}
+.formula-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid #333; border-radius: 6px;
+    padding: 4px 6px;
+    text-align: center;
+}
+.formula-title {
+    font-size: 7px;
+    color: #888;
+    margin-bottom: 1px;
+}
+.formula-content {
+    font-family: "Times New Roman", "PingFang SC";
+    font-size: 10px;
+    color: #ffa726;
+    line-height: 1.1;
+}
+
+.console {
+    padding: 4px; display: flex;
+    gap: 8px; justify-content: center;
+}
+.btn {
+    padding: 6px 10px; font-size: 11px;
+    font-weight: bold; border: none; border-radius: 8px;
+    cursor: pointer;
+}
+.btn-moore { background: linear-gradient(135deg, #4ade80, #22d3ee); color: #000; }
+.btn-tao { background: linear-gradient(135deg, #ffa726, #ff8800); color: #000; }
+.btn-reset { background: linear-gradient(135deg, #888, #aaa); color: #000; }
+</style>
+</head>
+
+<body>
+
+ <!-- ✅ 首页 -->
+ <div id="home" class="page active">
+  <div class="platform-name">电路原理虚拟实验平台</div>
+  <div class="platform-sub">Course-Ideology Integrated · 科技创新与算力突围</div>
+  <div class="exp-card" onclick="goToIntro()">
+   <h3>摩尔定律 vs 华为韬τ定律</h3>
+   <p>从“跟随”到“领跑”的跨越</p>
+  </div>
+ </div>
+
+ <!-- ✅ 介绍页 -->
+ <div id="intro-page" class="page">
+  <div class="top-bar"><button class="back-btn" onclick="goToHome()">返回</button></div>
+  <div class="intro-header" style="padding-top: 80px;"><h2>摩尔定律 vs 华为韬τ定律</h2></div>
+  <div class="intro-body">
+   <div class="intro-section"><h4>🎯 实验教学目标</h4><p>1. 理解摩尔定律的内涵及其对现代信息社会的基石作用。<br>2. 了解华为海思在极限压力下提出的“韬τ定律”的创新逻辑。<br>3. 通过对比分析，感悟核心技术自主创新的极端重要性，激发科技报国的使命感。</p></div>
+   <div class="intro-section"><h4>📖 实验背景</h4><p>摩尔定律描述了半导体产业的黄金时代。然而，随着制程逼近物理极限及外部技术封锁，单靠工艺微缩已难以为继。华为提出“韬τ定律”，强调在工艺受限情况下，通过系统架构创新（如Chiplet、超节点集群）实现算力的持续增长。</p></div>
+   <div class="intro-section">
+    <h4>📝 课前小测（完成后方可进入实验）</h4>
+    <div class="question" id="q1"><p>1. 摩尔定律预测的是集成电路上的什么指标？</p>
+     <label><input type="radio" name="q1" value="a"> 芯片价格每18月减半</label>
+     <label><input type="radio" name="q1" value="b"> 晶体管数量每18月翻倍</label>
+     <div class="feedback"></div>
+    </div>
+    <div class="question" id="q2"><p>2. 华为韬τ定律的核心思想是？</p>
+     <label><input type="radio" name="q2" value="a"> 单纯追求更高制程工艺</label>
+     <label><input type="radio" name="q2" value="b"> 工艺受限时，通过系统架构创新提升性能</label>
+     <div class="feedback"></div>
+    </div>
+    <button class="start-btn" onclick="checkQuiz()">开始实验</button>
+   </div>
+  </div>
+ </div>
+
+ <!-- ✅ 仿真页 -->
+ <div id="sim-page" class="page">
+  <div class="top-bar">
+   <button class="back-btn" onclick="goToIntro()">返回</button>
+   <div class="status-text" id="statusBar">拖动时间轴，观察两条定律的演进轨迹与分叉点</div>
+  </div>
+  
+  <div class="main-area">
+   <!-- 图表区 -->
+   <div class="chart-box">
+    <div class="chart-grid"></div>
+    <svg class="chart-trace" viewBox="0 0 800 400">
+     <polyline id="traceMoore" points=""></polyline>
+     <polyline id="traceTao" points=""></polyline>
+     <g id="eventGroup"></g>
+    </svg>
+    <div class="chart-legend">
+     <div class="legend-item"><div class="legend-color-green"></div><span>摩尔定律 (工艺驱动)</span></div>
+     <div class="legend-item"><div class="legend-color-orange"></div><span>韬τ定律 (架构驱动)</span></div>
+    </div>
+   </div>
+   
+   <!-- 数据卡片 -->
+   <div class="data-cards">
+    <div class="data-card">
+     <h4>当前年份</h4>
+     <div class="value" id="currentYear">2000</div>
+    </div>
+    <div class="data-card">
+     <h4>摩尔定律算力</h4>
+     <div class="value moore-value" id="moorePower">--</div>
+    </div>
+    <div class="data-card">
+     <h4>韬τ定律算力</h4>
+     <div class="value" id="taoPower">--</div>
+    </div>
+    <div class="data-card">
+     <h4>制程工艺 (nm)</h4>
+     <div class="value" id="processNode">--</div>
+    </div>
+   </div>
+   
+   <!-- 时间轴 -->
+   <div class="timeline-box">
+    <div class="timeline-label"><span>2000</span><span>2030</span></div>
+    <input type="range" id="timelineSlider" min="0" max="30" value="0" step="1" oninput="updateSimulation()">
+   </div>
+  </div>
+
+  <!-- ✅ 底部面板：2×2网格 + 居中 -->
+  <div class="bottom-panel">
+   <div class="formula-card">
+    <div class="formula-title">摩尔定律</div>
+    <div class="formula-content">Transistors ∝ 2^(t/1.5)</div>
+   </div>
+   <div class="formula-card">
+    <div class="formula-title">韬τ定律</div>
+    <div class="formula-content">Performance ∝ Arch^(t/1.5)</div>
+   </div>
+   <div class="formula-card">
+    <div class="formula-title">工程启示</div>
+    <div class="formula-content">工艺不是唯一出路<br>系统创新大有可为</div>
+   </div>
+   <div class="formula-card">
+    <div class="formula-title">核心思想</div>
+    <div class="formula-content">压强式投入<br>非摩尔道路突破</div>
+   </div>
+  </div>
+
+  <div class="console">
+   <button class="btn-moore" onclick="focusMoore()">聚焦摩尔定律</button>
+   <button class="btn-tao" onclick="focusTao()">聚焦韬τ定律</button>
+   <button class="btn-reset" onclick="resetSim()">重置</button>
+  </div>
+ </div>
+
+<script>
+let currentTime = 0;
+const startYear = 2000;
+const sanctionYear = 2019 - startYear; // 第19年
+
+// 摩尔定律：前期指数增长，后期放缓
+function mooreLaw(yearIndex) {
+    const year = startYear + yearIndex;
+    const basePower = 0.001;
+    const annualGrowthFactor = Math.pow(2, 1/1.5); 
+    let power = basePower * Math.pow(annualGrowthFactor, yearIndex);
+
+    if (yearIndex > sanctionYear) {
+        const yearsAfterSanction = yearIndex - sanctionYear;
+        power = basePower * Math.pow(annualGrowthFactor, sanctionYear) * Math.pow(1.08, yearsAfterSanction);
+    }
+    
+    let process = 180;
+    if (year >= 2010) process = 32;
+    if (year >= 2015) process = 14;
+    if (year >= 2020) process = 5;
+    if (year >= 2025) process = 3;
+
+    return { power: power, process: process };
+}
+
+// 韬τ定律：前期跟随，制裁后爆发
+function taoLaw(yearIndex) {
+    const year = startYear + yearIndex;
+    const basePower = 0.001;
+    const annualGrowthFactor = Math.pow(2, 1/1.5);
+    
+    if (yearIndex <= sanctionYear) {
+        return mooreLaw(yearIndex);
+    }
+    
+    const yearsAfterSanction = yearIndex - sanctionYear;
+    let power = basePower * Math.pow(annualGrowthFactor, sanctionYear) * Math.pow(Math.pow(2, 1.3/1.5), yearsAfterSanction); 
+    let process = 5;
+
+    return { power: power, process: process };
+}
+
+function hideAllPages() {
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+}
+function goToHome() {
+    hideAllPages();
+    document.getElementById('home').style.display = 'flex';
+}
+function goToIntro() {
+    hideAllPages();
+    document.getElementById('intro-page').style.display = 'flex';
+}
+function goToSim() {
+    hideAllPages();
+    document.getElementById('sim-page').style.display = 'flex';
+    resetSim();
+}
+
+function checkQuiz() {
+    let score = 0;
+    const fb1 = document.querySelector('#q1 .feedback');
+    if (getRadioValue('q1') === 'b') { fb1.innerText = '✅ 正确'; fb1.className = 'feedback correct'; score++; }
+    else { fb1.innerText = '❌ 错误'; fb1.className = 'feedback wrong'; }
+
+    const fb2 = document.querySelector('#q2 .feedback');
+    if (getRadioValue('q2') === 'b') { fb2.innerText = '✅ 正确'; fb2.className = 'feedback correct'; score++; }
+    else { fb2.innerText = '❌ 错误'; fb2.className = 'feedback wrong'; }
+
+    if (score === 2) setTimeout(goToSim, 500);
+    else alert('请正确回答所有问题后再进入实验。');
+}
+
+function getRadioValue(name) {
+    const radios = document.getElementsByName(name);
+    for (const r of radios) if (r.checked) return r.value;
+    return null;
+}
+
+function updateSimulation() {
+    currentTime = parseInt(document.getElementById('timelineSlider').value);
+    const year = startYear + currentTime;
+    
+    document.getElementById('currentYear').innerText = year;
+    
+    const mooreData = mooreLaw(currentTime);
+    const taoData = taoLaw(currentTime);
+    
+    document.getElementById('moorePower').innerText = mooreData.power.toFixed(4);
+    document.getElementById('taoPower').innerText = taoData.power.toFixed(4);
+    document.getElementById('processNode').innerText = mooreData.process.toFixed(0) + ' nm';
+    
+    drawChart();
+}
+
+function drawChart() {
+    const width = 800;
+    const height = 400;
+    const maxYears = 30;
+    
+    let pointsMoore = '';
+    let pointsTao = '';
+    
+    let maxPower = 0;
+    for (let i = 0; i <= currentTime; i++) {
+        maxPower = Math.max(maxPower, mooreLaw(i).power, taoLaw(i).power);
+    }
+    maxPower *= 1.1;
+    if (maxPower === 0) maxPower = 0.001;
+
+    for (let i = 0; i <= currentTime; i++) {
+        const x = (i / maxYears) * width;
+        
+        const moore = mooreLaw(i);
+        const tao = taoLaw(i);
+        
+        const yMoore = height - (moore.power / maxPower) * height * 0.95;
+        const yTao = height - (tao.power / maxPower) * height * 0.95;
+        
+        pointsMoore += `${x},${yMoore} `;
+        pointsTao += `${x},${yTao} `;
+    }
+    
+    document.getElementById('traceMoore').setAttribute('points', pointsMoore);
+    document.getElementById('traceTao').setAttribute('points', pointsTao);
+    
+    const eventGroup = document.getElementById('eventGroup');
+    eventGroup.innerHTML = '';
+    if (currentTime >= sanctionYear) {
+        const sanctionX = (sanctionYear / maxYears) * width;
+        const marker = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        marker.setAttribute('x1', sanctionX);
+        marker.setAttribute('y1', '10%');
+        marker.setAttribute('x2', sanctionX);
+        marker.setAttribute('y2', '90%');
+        marker.setAttribute('stroke', '#ff4444');
+        marker.setAttribute('stroke-width', '2');
+        marker.setAttribute('stroke-dasharray', '5,5');
+        
+        const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        text.setAttribute('x', sanctionX);
+        text.setAttribute('y', '15%');
+        text.setAttribute('fill', '#ff4444');
+        text.setAttribute('font-size', '12');
+        text.setAttribute('text-anchor', 'middle');
+        text.textContent = '2019 制裁';
+        
+        eventGroup.appendChild(marker);
+        eventGroup.appendChild(text);
+    }
+}
+
+function focusMoore() {
+    document.getElementById('traceMoore').style.strokeWidth = '6';
+    document.getElementById('traceTao').style.strokeWidth = '2';
+    document.getElementById('traceTao').style.opacity = '0.5';
+}
+
+function focusTao() {
+    document.getElementById('traceTao').style.strokeWidth = '6';
+    document.getElementById('traceMoore').style.strokeWidth = '2';
+    document.getElementById('traceMoore').style.opacity = '0.5';
+}
+
+function resetSim() {
+    document.getElementById('timelineSlider').value = 0;
+    updateSimulation();
+    focusTao(); // 默认高亮韬τ定律
+}
+
+// 初始化
+goToHome();
+</script>
+</body>
+</html>
